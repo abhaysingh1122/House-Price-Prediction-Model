@@ -14,7 +14,7 @@ from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 os.makedirs('plots', exist_ok=True)
 
 df = pd.read_csv('india_house_price.csv')
-df = df.drop(columns=['id', 'ID', 'Id'], errors='ignore')
+df = df.drop(columns=['id', 'ID', 'Id', 'Price_per_SqFt'], errors='ignore')
 
 print("Dataset shape:", df.shape)
 print("\nColumns:", df.columns.tolist())
