@@ -14,23 +14,24 @@ from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 os.makedirs('plots', exist_ok=True)
 
 df = pd.read_csv('india_house_price.csv')
+df = df.drop(columns=['id', 'ID', 'Id'], errors='ignore')
 
 print("Dataset shape:", df.shape)
 print("\nColumns:", df.columns.tolist())
 print("\nMissing values:")
 print(df.isnull().sum())
 
-TARGET_COLUMN = 'Price'
+TARGET_COLUMN = 'Price_in_Lakhs'
 
 df = df.dropna(subset=[TARGET_COLUMN])
 
 numerical_cols = df.select_dtypes(include=[np.number]).columns.tolist()
 for col in numerical_cols:
-    df[col].fillna(df[col].median(), inplace=True)
+    df[col] = df[col].fillna(df[col].median())
 
 categorical_cols = df.select_dtypes(include=['object']).columns.tolist()
 for col in categorical_cols:
-    df[col].fillna(df[col].mode()[0], inplace=True)
+    df[col] = df[col].fillna(df[col].mode()[0])
 
 Q1 = df[TARGET_COLUMN].quantile(0.25)
 Q3 = df[TARGET_COLUMN].quantile(0.75)
@@ -68,7 +69,7 @@ dt_model = DecisionTreeRegressor(max_depth=10, random_state=42)
 dt_model.fit(X_train, y_train)
 dt_predictions = dt_model.predict(X_test)
 
-rf_model = RandomForestRegressor(n_estimators=100, max_depth=20, random_state=42)
+rf_model = RandomForestRegressor(n_estimators=100, max_depth=20, random_state=42, n_jobs=-1)
 rf_model.fit(X_train, y_train)
 rf_predictions = rf_model.predict(X_test)
 
@@ -89,8 +90,8 @@ dt_rmse, dt_mae, dt_r2 = evaluate_model("Decision Tree",     y_test, dt_predicti
 rf_rmse, rf_mae, rf_r2 = evaluate_model("Random Forest",     y_test, rf_predictions)
 
 cv_scores = cross_val_score(
-    RandomForestRegressor(n_estimators=100, random_state=42),
-    X_scaled, y, cv=5, scoring='r2'
+    RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1),
+    X_scaled, y, cv=5, scoring='r2', n_jobs=-1
 )
 print(f"\nRandom Forest 5-Fold CV R\u00b2: {cv_scores.mean():.4f} \u00b1 {cv_scores.std():.4f}")
 
@@ -98,7 +99,7 @@ print(f"\nRandom Forest 5-Fold CV R\u00b2: {cv_scores.mean():.4f} \u00b1 {cv_sco
 plt.figure(figsize=(10, 6))
 sns.histplot(y, bins=50, kde=True, color='steelblue')
 plt.title('Distribution of House Prices', fontsize=14, fontweight='bold')
-plt.xlabel('Price (INR)', fontsize=12)
+plt.xlabel('Price (Lakhs INR)', fontsize=12)
 plt.ylabel('Frequency', fontsize=12)
 plt.tight_layout()
 plt.savefig('plots/01_price_distribution.png', dpi=150)
@@ -163,7 +164,7 @@ fig, axes = plt.subplots(1, 3, figsize=(15, 6))
 for ax, scores, label in zip(
     axes,
     [rmse_scores, mae_scores, r2_scores],
-    ['RMSE (INR)', 'MAE (INR)', 'R\u00b2 Score']
+    ['RMSE (Lakhs)', 'MAE (Lakhs)', 'R\u00b2 Score']
 ):
     bars = ax.bar(x, scores, width=0.5, color=bar_colors)
     ax.set_xticks(x)
@@ -194,8 +195,8 @@ plt.plot(
     [min_val, max_val],
     'r--', lw=2, label='Perfect Prediction Line'
 )
-plt.xlabel('Actual Price (INR)', fontsize=12)
-plt.ylabel('Predicted Price (INR)', fontsize=12)
+plt.xlabel('Actual Price (Lakhs INR)', fontsize=12)
+plt.ylabel('Predicted Price (Lakhs INR)', fontsize=12)
 plt.title('Actual vs Predicted Prices \u2014 Random Forest', fontsize=14, fontweight='bold')
 plt.legend()
 plt.tight_layout()
